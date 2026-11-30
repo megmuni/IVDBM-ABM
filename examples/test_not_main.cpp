@@ -30,6 +30,7 @@
 #include "../src/Patch/Patch.h"
 #include "../src/Utilities/input_utils.h"
 #include "../src/Utilities/parameters.h"
+#include "../src/Utilities/resource_monitor.h"
 #include "../src/World/Usr_World/biomaterialWorld.h"
 #include "../src/World/World.h"
 #include "../src/Agent/biology_parameters_config.h"
@@ -87,7 +88,7 @@ int outputChem(BMWorld *, char *, int);
  *             argv  -- Command-line arguments
  */
 int main(int argc, char **argv) {
-
+    util::ResourceMonitor::markProgramStart();
 /* -------------------------------------------------------------------------- */
 /*                        SET UP A WOUND HEALING WORLD                        */
 /* -------------------------------------------------------------------------- */
@@ -118,6 +119,11 @@ int main(int argc, char **argv) {
   struct timeval start, end;    // Timing information
   long elapsed_times[numTicks]; // in milliseconds
 
+  char metrics_path[512];
+  util::makeOutputPath(metrics_path, sizeof(metrics_path), "resource_metrics.csv");
+  util::ResourceMonitor monitor(metrics_path);
+  monitor.startLoop();
+
   for (int tick = 0; tick < numTicks; tick++) {
     // myWorld.debugInfo(); // debug function
     if (util::paraviewEnabled() && tick % 12 == 0) {
@@ -132,12 +138,14 @@ int main(int argc, char **argv) {
     cerr << "executing go() at tick " << tick << " ..." << endl;
     cout << "entering go() at tick " << tick << endl;
     gettimeofday(&start, NULL);
+    monitor.startTick();
     myWorld.go();
 
 #ifdef BIOMARKER_OUTPUT
     myWorld.outputWorld_csv();
 #endif
 
+    monitor.endTick(tick);
     gettimeofday(&end, NULL);
     elapsed_times[tick] =
         (end.tv_sec * 1000 + end.tv_usec / 1000) -
@@ -154,6 +162,13 @@ int main(int argc, char **argv) {
                        "SensitivityAnalysis/FinalTotalChemVR.dat");
   util::outputTotalChem(&myWorld, calib_path);
 #endif
+
+
+  {
+      char summary_path[512];
+      util::makeOutputPath(summary_path, sizeof(summary_path), "run_summary.csv");
+      monitor.writeSummary(summary_path, numTicks);
+  }
 
 #ifdef COLLECT_CELL_INS_DEL_STATS
   int addedSum = 0;

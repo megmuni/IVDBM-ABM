@@ -64,6 +64,17 @@ echo "  SIMULATION_CONFIG=${SIMULATION_CONFIG}"
 echo "  OUTPUTFILE=${OUTPUTFILE}"
 echo "  NUMTICKS=${NUMTICKS}  OMP_NUM_THREADS=${OMP_NUM_THREADS}  PROFILE=${IVDBM_PROFILE:-cpu}"
 
+# Node-level GPU sampler (every 5 s) alongside testRun's per-tick metrics
+GPU_SAMPLER_PID=""
+if command -v nvidia-smi >/dev/null 2>&1; then
+  nvidia-smi \
+    --query-gpu=timestamp,index,utilization.gpu,utilization.memory,memory.used,memory.total,power.draw \
+    --format=csv -l 5 > "${REP_DIR}/gpu_samples.csv" 2>/dev/null &
+  GPU_SAMPLER_PID=$!
+fi
+
+JOB_T0=$(date +%s)
+
 set +e
 "${TESTRUN}" \
   --output-dir "${REP_DIR}" \
@@ -76,6 +87,17 @@ set +e
   "${PARAVIEW_FLAG[@]}"
 status=$?
 set -e
+
+echo "testRun wall time: $(( $(date +%s) - JOB_T0 )) s"
+
+[[ -n "${GPU_SAMPLER_PID}" ]] && kill "${GPU_SAMPLER_PID}" 2>/dev/null
+
+# Slurm's own job summary (peak memory, total CPU time)
+if command -v sacct >/dev/null 2>&1 && [[ -n "${SLURM_JOB_ID:-}" ]]; then
+  sacct -j "${SLURM_JOB_ID}" --parsable2 \
+    --format=JobID,Elapsed,TotalCPU,AllocCPUS,MaxRSS,ReqMem,AllocTRES \
+    > "${REP_DIR}/slurm_usage.txt" 2>/dev/null || true
+fi
 
 echo "testRun finished with exit code ${status}"
 exit "${status}"
