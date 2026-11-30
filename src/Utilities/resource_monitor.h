@@ -77,13 +77,13 @@ class ResourceMonitor {
     double peak_mb = ru.ru_maxrss / 1024.0;  // Linux reports kB
 
     std::ofstream f(path);
-    f << "total_wall_s,setup_wall_s,sim_loop_wall_s,num_ticks,"
-         "mean_tick_s,total_cpu_s,avg_cores_used,peak_rss_mb\n";
+    f << "total_wall_min,setup_wall_min,sim_loop_wall_min,num_ticks,"
+        "mean_tick_s,total_cpu_min,avg_cores_used,peak_rss_mb\n";
     char buf[256];
     snprintf(buf, sizeof(buf), "%.2f,%.2f,%.2f,%d,%.3f,%.2f,%.2f,%.1f\n",
-             total_s, setup_s, loop_s, numTicks,
-             numTicks > 0 ? loop_s / numTicks : 0, cpu_s,
-             total_s > 0 ? cpu_s / total_s : 0, peak_mb);
+        total_s / 60.0, setup_s / 60.0, loop_s / 60.0, numTicks,
+        numTicks > 0 ? loop_s / numTicks : 0, cpu_s / 60.0,
+        total_s > 0 ? cpu_s / total_s : 0, peak_mb);
     f << buf;
 
     int h = (int)total_s / 3600, m = ((int)total_s % 3600) / 60;
