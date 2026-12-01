@@ -51,6 +51,23 @@ float Progen::AggrecanSynth[1] = {};
 //float Progen::proliferation[1] = {24}; // values are the same as Cell/Stem; can just use the equivalent params defined in Stem
 float Progen::differentiation[1] = {};
 
+ProbabilityTermParams Cell::stemProlifTerms;
+ProbabilityTermParams Cell::progenProlifTerms;
+ProbabilityTermParams Cell::stemDiffTerms;
+ProbabilityTermParams Cell::progenDiffTerms;
+
+float Cell::applyProbabilityTerms(float p0Percent, const ProbabilityTermParams& t,
+	float meanTNF, float meanTGF) {
+	if (t.tnf_coef == 0 && t.tgf_coef == 0 && t.e_exponent == 0) return p0Percent; // round 1: exact static value
+	double p = std::min(std::max(p0Percent / 100.0, 1e-9), 1.0 - 1e-9);
+	double z = std::log(p / (1.0 - p))
+		+ t.tnf_coef * meanTNF
+		+ t.tgf_coef * (meanTGF - t.tgf_ref);
+	if (t.e_exponent != 0 && BMWorld::E > 0)
+		z += t.e_exponent * std::log(BMWorld::E / t.e_ref);
+	return static_cast<float>(100.0 / (1.0 + std::exp(-z)));
+}
+
 int NP::numOfNP = 0;
 float NP::migrationSpeed = 1;    // patch/tick. Not an input parameter
 float NP::OCR = 0;
@@ -881,7 +898,7 @@ float Stem::get_prolif_prob(float meanTGF,
 	}
 
 #ifdef CALIBRATION
-	float prolif = Stem::proliferation[Stem::PROLIFERATION_STATIC_PROBABILITY]; //testing
+	float prolif = applyProbabilityTerms(Stem::proliferation[Stem::PROLIFERATION_STATIC_PROBABILITY], Cell::stemProlifTerms, meanTNF, meanTGF); //testing
 	//float prolif = log10(1 - Stem::proliferation[Stem::PROLIFERATION_TNF_EFFECT] * meanTNF - Stem::proliferation[Stem::PROLIFERATION_IL1BETA_EFFECT] * meanIL1 + TGFrelated * meanTGF - Stem::proliferation[Stem::PROLIFERATION_ELASTICITY_EFFECT] * BMWorld::E);
 #else  
 	float prolif = log10(1 + meanTNF + meanIL1 + TGFrelated * meanTGF);
@@ -896,7 +913,7 @@ float Stem::get_diff_prob(float meanTGF,
 	float meanIL1,
 	float meanTNF) {
 
-	return Stem::differentiation[Stem::DIFFERENTIATION_STATIC_PROBABILITY]; //testing
+	return applyProbabilityTerms(Stem::differentiation[Stem::DIFFERENTIATION_STATIC_PROBABILITY], Cell::stemDiffTerms, meanTNF, meanTGF); //testing
 	//return (Stem::differentiation[Stem::DIFFERENTIATION_BASELINE_PROBABILITY]*100) + (Stem::differentiation[Stem::DIFFERENTIATION_TGF_EFFECT] * meanTGF);
 	
 }
@@ -1008,7 +1025,7 @@ float Progen::get_prolif_prob(float meanTGF,
 	float meanTNF) {
 
 #ifdef CALIBRATION
-	float prolif = Stem::proliferation[Stem::PROLIFERATION_STATIC_PROBABILITY]; //testing
+	float prolif = applyProbabilityTerms(Stem::proliferation[Stem::PROLIFERATION_STATIC_PROBABILITY], Cell::progenProlifTerms, meanTNF, meanTGF); // stem static prob, own terms //testing
 	//float prolif = log10(1 + meanTNF - meanIL1 + meanTGF);
 #else  
 	float prolif = log10(1 + meanTNF - meanIL1 + meanTGF);
@@ -1023,7 +1040,7 @@ float Progen::get_diff_prob(float meanTGF,
 	float meanIL1,
 	float meanTNF) {
 
-	return Progen::differentiation[Progen::DIFFERENTIATION_STATIC_PROBABILITY]; //testing
+	return applyProbabilityTerms(Progen::differentiation[Progen::DIFFERENTIATION_STATIC_PROBABILITY], Cell::progenDiffTerms, meanTNF, meanTGF); //testing
 }
 
 void Progen::calculate_ecm_synth_rates(float meanTGF, float meanIL1, float meanTNF, float patchesVolume) {

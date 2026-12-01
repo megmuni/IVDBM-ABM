@@ -77,10 +77,34 @@ load_biology_parameters_config(const std::string &path) {
     throw std::runtime_error(
         "biology parameters config: missing 'biology' section in " + path);
 
-  return parse_strict<BiologyParametersConfig>(root.at("biology"), "biology");
+  // The optional probability_terms section is parsed on its own so that
+  // configs without it (round 1) still load unchanged.
+  json bio = root.at("biology");
+  ProbabilityTermsConfig terms;
+  if (bio.contains("probability_terms")) {
+      terms = parse_strict<ProbabilityTermsConfig>(bio.at("probability_terms"),
+          "biology.probability_terms");
+      bio.erase("probability_terms");
+  }
+  for (const auto* t : { &terms.stem_proliferation, &terms.progen_proliferation,
+                        &terms.stem_differentiation,
+                        &terms.progen_differentiation }) {
+      if (t->e_exponent != 0 && t->e_ref <= 0)
+          throw std::invalid_argument(
+              "biology.probability_terms: e_ref must be > 0 when e_exponent != 0");
+  }
+  BiologyParametersConfig cfg =
+      parse_strict<BiologyParametersConfig>(bio, "biology");
+  cfg.probability_terms = terms;
+  return cfg;
 }
 
 void apply_biology_parameters(const BiologyParametersConfig &cfg) {
+  Cell::stemProlifTerms = cfg.probability_terms.stem_proliferation;
+  Cell::progenProlifTerms = cfg.probability_terms.progen_proliferation;
+  Cell::stemDiffTerms = cfg.probability_terms.stem_differentiation;
+  Cell::progenDiffTerms = cfg.probability_terms.progen_differentiation;
+
   const auto &cp = cfg.cell.proliferation;
   Cell::proliferation[Cell::PROLIFERATION_HOURS_BETWEEN] = static_cast<float>(cp.hours_between_proliferation);
   Cell::proliferation[Cell::PROLIFERATION_TGF_THRESHOLD] = static_cast<float>(cp.tgf_threshold);
@@ -193,6 +217,7 @@ void log_biology_parameters(const BiologyParametersConfig &cfg,
                             const std::string &source_path) {
   std::cout << "[biology_parameters] source: " << source_path << std::endl;
   log_json_leaves(json(cfg), "");
+  log_json_leaves(json(cfg.probability_terms), "probability_terms");
 }
 
 void record_biology_parameters_in_run_params(const BiologyParametersConfig &cfg,
@@ -210,6 +235,7 @@ void record_biology_parameters_in_run_params(const BiologyParametersConfig &cfg,
 
   json values = json::object();
   flatten_json_leaves(json(cfg), "", values);
+  flatten_json_leaves(json(cfg.probability_terms), "probability_terms", values);
 
   if (!root.contains("simulation"))
     root["simulation"] = json::object();

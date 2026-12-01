@@ -219,12 +219,43 @@ struct BiomaterialParams {
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(BiomaterialParams, elastic_modulus,
                                    pore_size, mass_loss, swell_ratio)
 
+/** Round 2 of optimization: optional terms added to a static probability on the log-odds scale:
+ *  logit(p) = logit(p0) + tnf_coef*TNF + tgf_coef*(TGF - tgf_ref)
+ *             + e_exponent*ln(E / e_ref)
+ *  All coefficients 0 (the default) returns p0 exactly (round 1 behaviour). */
+struct ProbabilityTermParams {
+    double tnf_coef = 0;
+    double tgf_coef = 0;
+    double tgf_ref = 0;
+    double e_exponent = 0;
+    double e_ref = 1;
+};
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(ProbabilityTermParams, tnf_coef,
+    tgf_coef, tgf_ref, e_exponent,
+    e_ref)
+
+/** Optional "biology.probability_terms" section. Missing section or keys = 0.
+     *  Progenitor proliferation uses the stem static proliferation probability
+     *  but has its own terms (progen_proliferation). */
+struct ProbabilityTermsConfig {
+    ProbabilityTermParams stem_proliferation;
+    ProbabilityTermParams progen_proliferation;
+    ProbabilityTermParams stem_differentiation;
+    ProbabilityTermParams progen_differentiation;
+};
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(ProbabilityTermsConfig,
+    stem_proliferation,
+    progen_proliferation,
+    stem_differentiation,
+    progen_differentiation)
+
 struct BiologyParametersConfig {
   CellParams cell;
   StemParams stem;
   ProgenParams progen;
   NpParams np;
   BiomaterialParams biomaterial;
+  ProbabilityTermsConfig probability_terms;
 };
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(BiologyParametersConfig, cell, stem, progen,
                                    np, biomaterial)

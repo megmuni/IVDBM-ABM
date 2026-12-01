@@ -252,6 +252,19 @@ class Cell: public Agent {
     static float cytokineSynthesis[CYTOKINE_SYNTHESIS_COUNT];   // Parameters involved in synthesis of TNF, TGF, IL1beta by cells
     static float proliferation[PROLIFERATION_COUNT];        // Parameters invloved in cell proliferation
 
+    // Round 2 probability terms (biology.probability_terms); all 0 = static
+    static ProbabilityTermParams stemProlifTerms;
+    static ProbabilityTermParams progenProlifTerms;
+    static ProbabilityTermParams stemDiffTerms;
+    static ProbabilityTermParams progenDiffTerms;
+    /*
+     * Applies TNF, TGF and E terms to a static probability (in %) on the
+     * log-odds scale. Returns p0 unchanged when all coefficients are 0.
+     */
+    static float applyProbabilityTerms(float p0Percent,
+        const ProbabilityTermParams& t,
+        float meanTNF, float meanTGF);
+
   protected:
 
       // Proliferation-related hook functions
