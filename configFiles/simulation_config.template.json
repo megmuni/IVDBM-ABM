@@ -211,6 +211,30 @@
         "time_crosslinker_interaction": 3.284, // c13
         "alginate_crosslinker_interaction": 35.752 // c14
       }
+    },
+    "probability_terms": {
+      "description": "Round 2 terms added to static probabilities on the log-odds scale: logit(p) = logit(p0) + tnf_coef*TNF + tgf_coef*(TGF - tgf_ref) + e_exponent*ln(E/e_ref). All coefficients 0 = static (round 1). Optional section; missing keys default to 0 (e_ref to 1).",
+      "stem_proliferation": {
+        "tgf_coef": 0,
+        "tgf_ref": 0.068, // round 1 median stem TGF (CaliPro); 0.016 for NM
+        "e_exponent": 0,
+        "e_ref": 2.5642 // high MW gel E
+      },
+      "progen_proliferation": {
+        "description": "Uses the stem static proliferation probability; terms kept at 0 (static) in round 2"
+      },
+      "stem_differentiation": {
+        "tnf_coef": 0,
+        "tgf_coef": 0,
+        "tgf_ref": 0.068, // round 1 median stem TGF (CaliPro); 0.016 for NM
+        "e_exponent": 0,
+        "e_ref": 2.5642 // high MW gel E
+      },
+      "progen_differentiation": {
+        "tnf_coef": 0,
+        "e_exponent": 0,
+        "e_ref": 2.5642 // high MW gel E
+      }
     }
   }
 }
