@@ -429,6 +429,7 @@ public:
       float prob;          // probability (%) passed to rollDice
   };
   static bool logDecisions;
+  static bool logO2Profile;   // Off unless "output": {"log_o2_profile": true}
   // One buffer per OpenMP thread; flushed and cleared each tick in write_auxiliary_outputs()
   static std::vector<std::vector<DecisionRecord>> decisionBuffers;
   static void recordDecision(const DecisionRecord& rec);

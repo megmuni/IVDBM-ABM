@@ -86,8 +86,10 @@ OutputParams load_output_config(const std::string& path)
     if (!root.contains("output"))
         return cfg;
     const json& section = root.at("output");
-    reject_unknown_keys(section, { "description", "log_cell_decisions" }, "output");
+    reject_unknown_keys(section, { "description", "log_cell_decisions", "log_o2_profile" }, "output");
     if (section.contains("log_cell_decisions"))
         cfg.log_cell_decisions = section.at("log_cell_decisions").get<bool>();
+    if (section.contains("log_o2_profile"))
+        cfg.log_o2_profile = section.at("log_o2_profile").get<bool>();
     return cfg;
 }

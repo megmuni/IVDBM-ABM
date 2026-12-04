@@ -84,6 +84,7 @@ float BMWorld::migrationMult = 1.0;
 
 // [LOGGING] decision logging state (see biomaterialWorld.h)
 bool BMWorld::logDecisions = false;
+bool BMWorld::logO2Profile = false;
 std::vector<std::vector<BMWorld::DecisionRecord>> BMWorld::decisionBuffers;
 
 void BMWorld::recordDecision(const DecisionRecord& rec) {
@@ -1773,6 +1774,7 @@ void BMWorld::sproutAgentInWorld(int num, int patchType,
     // [LOGGING] optional per-decision logging
     const OutputParams outCfg = load_output_config(config_path);
     BMWorld::logDecisions = outCfg.log_cell_decisions;
+    BMWorld::logO2Profile = outCfg.log_o2_profile;
     {
         int nthreads = 1;
 #ifdef _OMP
@@ -1945,6 +1947,18 @@ void BMWorld::sproutAgentInWorld(int num, int patchType,
         dec_file << "tick,stage,event,TNF,TGF,IL1beta,E,prob\n";
         dec_file.close();
     }
+    // O2 depth profile header: one column per z-layer (z=0 is the vessel face)
+    if (BMWorld::logO2Profile) {
+        char prof_path[512];
+        util::makeOutputPath(prof_path, sizeof(prof_path), "o2_profile.csv");
+        remove(prof_path);
+        ofstream prof_file(prof_path, ios::app);
+        prof_file << "tick";
+        for (int iz = 0; iz < nz; iz++)
+            prof_file << ",z" << iz;
+        prof_file << "\n";
+        prof_file.close();
+    }
   }
 
   void BMWorld::write_auxiliary_outputs() {
@@ -1985,6 +1999,31 @@ void BMWorld::sproutAgentInWorld(int num, int patchType,
             buf.clear();
         }
         dec_file.close();
+    }
+    // O2 depth profile: mean O2 (uM) over each z-layer
+    if (BMWorld::logO2Profile) {
+        const double patchVol_L = (BMWorld::totalVolumeML / (nx * ny * nz)) / 1000.0;
+        const SpeciesChannelViews ov = chemical_environment_->channels(o2);
+        std::vector<double> layerMean(nz, 0.0);
+
+#pragma omp parallel for
+        for (int iz = 0; iz < nz; iz++) {
+            double sum = 0.0;   // double: a layer can hold millions of patches
+            for (int iy = 0; iy < ny; iy++)
+                for (int ix = 0; ix < nx; ix++)
+                    sum += ov.concentration[ix + iy * nx + iz * nx * ny];
+            // fmol per patch -> uM, same conversion as Cell::cellFunction()
+            layerMean[iz] = (sum / (nx * ny)) / patchVol_L * 1e-9;
+        }
+
+        char prof_path[512];
+        util::makeOutputPath(prof_path, sizeof(prof_path), "o2_profile.csv");
+        ofstream prof_file(prof_path, ios::app);
+        prof_file << fixed << setprecision(4) << this->clock;
+        for (int iz = 0; iz < nz; iz++)
+            prof_file << "," << layerMean[iz];
+        prof_file << "\n";
+        prof_file.close();
     }
   }
 
