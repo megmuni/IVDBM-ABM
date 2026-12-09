@@ -1,14 +1,14 @@
 # IVDBM-ABM
 
-Agent-based model of stem cells in alginate hydrogel for intervertebral disc biomaterial studies. **Work in progress.**
+Agent-based model of stem cells in alginate hydrogel for intervertebral disc biomaterial studies.
 
 ## What this simulates
 
-The model tracks stem cells growing inside an alginate hydrogel scaffold. The space is divided into small regions. Cells live in those regions, and the extracellular matrix (collagen, aggrecan, and related components) changes over time. Cytokines (TNF, TGF, IL-1β, O₂) spread between regions.
+The model tracks stem cells growing inside an alginate hydrogel scaffold. The space is divided into small regions. Cells live in those regions, and the extracellular matrix (collagen, aggrecan, and related components) changes over time. Cytokines (TNF, TGF, IL-1β) and other chemicals (O₂) spread between regions.
 
 One tick is 30 minutes of simulated time. Set the tick length in the chemistry config file.
 
-The main output is `Output_Biomarkers.csv`, written each tick with cell counts, cytokine levels, and scaffold measurements.
+The main output is `Output_Biomarkers.csv`, written each tick with cell counts, chemical levels, and scaffold measurements.
 
 ## First-time setup
 
@@ -54,6 +54,18 @@ Most calibration work is just editing numbers. Open `configFiles/simulation_conf
 
 No rebuild needed, just rerun `testRun`.
 
+### Probability terms (`biology.probability_terms`)
+
+Stem and progenitor proliferation/differentiation probabilities can be adjusted by cytokine and stiffness terms on the log-odds scale:
+
+```
+logit(p) = logit(p0) + tnf_coef*TNF + tgf_coef*(TGF - tgf_ref) + e_exponent*ln(E/e_ref)
+```
+
+`p0` is the static probability from the `stem` / `progen` groups. Sub-sections are `stem_proliferation`, `progen_proliferation`, `stem_differentiation`, and `progen_differentiation`. The whole section is optional: missing keys default to 0 (and `e_ref` to 1), so all-zero coefficients reproduce the static (round 1) behaviour. `e_ref` must be > 0 whenever `e_exponent` is non-zero, or the run stops at startup.
+
+These terms are parsed separately from the rest of `biology` (see `apply_biology_parameters()` in `src/Agent/biology_parameters_config.cpp`) and stored as structs on `Cell` (e.g. `Cell::stemProlifTerms`), not in the indexed static arrays described below. To add a new term, add the field to the relevant struct in `ProbabilityTermsConfig` in `src/Agent/biology_parameters_config.h`, add the key to the template JSON, and use it where the probability is computed in `src/Agent/Usr_Agents/Cell.cpp`.
+
 ### Adding a brand-new biology parameter
 
 If you need a parameter that doesn't exist yet (not just a new value for an existing one), it lives in two places that must stay in sync: a C++ struct that mirrors the JSON, and a small static array the cell/hydrogel formulas actually read from. Using "add a new stem cell proliferation coefficient" as an example:
@@ -73,11 +85,12 @@ If you need a parameter that doesn't exist yet (not just a new value for an exis
                                       elasticity_effect, my_new_effect)  // <-- add it here too
    ```
 
-2. Add a matching named slot in `src/Agent/Usr_Agents/Cell.h` (the array resizes itself, and a compile-time check will fail loudly if this step and step 1 ever get out of sync):
+2. Add a matching named slot, in the same position as in the struct, in `src/Agent/Usr_Agents/Cell.h` (the array resizes itself, and a compile-time check will fail loudly if this step and step 1 ever get out of sync):
 
    ```cpp
    enum ProliferationIdx {
      PROLIFERATION_TGF_THRESHOLD = 0,
+     PROLIFERATION_STATIC_PROBABILITY,
      PROLIFERATION_TNF_EFFECT,
      PROLIFERATION_IL1BETA_EFFECT,
      PROLIFERATION_ELASTICITY_EFFECT,
@@ -85,7 +98,7 @@ If you need a parameter that doesn't exist yet (not just a new value for an exis
      PROLIFERATION_COUNT
    };
    ```
-   (For biomaterial paraemters, instead of `Cell.h`, edit in `biomaterialWorld.h`.)
+   (For biomaterial parameters, instead of `Cell.h`, edit in `src/World/Usr_World/biomaterialWorld.h`.)
 
 3. Wire the JSON value into that slot in `apply_biology_parameters()` in `src/Agent/biology_parameters_config.cpp`:
 
@@ -203,8 +216,9 @@ Pass `--paraview` to `testRun` to export VTK ImageData (`.vti`) time series unde
 | --------------------- | ---------------------------------------------- |
 | `patches_t<tick>.vti` | Patch occupancy (`occupied`: 0/1)              |
 | `chem_t<tick>.vti`    | Species concentrations (TNF, TGF, IL1beta, o2) |
+| `ecm_t<tick>.vti`     | ECM fields (`collagen`, `aggrecan`)            |
 
-Exports occur every 12 ticks (tick 0, 12, 24, …). In ParaView: **File --> Open** --> select `chem_t*.vti` or `patches_t*.vti` --> enable **Group files as time series**.
+Exports occur every 12 ticks (tick 0, 12, 24, …). In ParaView: **File --> Open** --> select `chem_t*.vti`, or `patches_t*.vti`, etc. --> enable **Group files as time series**.
 
 Example:
 
@@ -279,5 +293,5 @@ Shared test job defaults: `scripts/test_defaults.env`.
 
 ## Related docs
 
-- [configFiles/README.md](configFiles/README.md): chemistry JSON and cell/scaffold text configs
+- [configFiles/README.md](configFiles/README.md): chemistry, biology, and world_init sections of the simulation config JSON
 - [src/Diffusion3D/README.md](src/Diffusion3D/README.md): diffusion module, tests, ParaView demo
