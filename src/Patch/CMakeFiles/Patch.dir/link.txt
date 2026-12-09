@@ -1,2 +1,0 @@
-/cvmfs/soft.computecanada.ca/gentoo/2023/x86-64-v3/usr/bin/ar qc ../../lib/libPatch.a CMakeFiles/Patch.dir/Patch.cpp.o
-/cvmfs/soft.computecanada.ca/gentoo/2023/x86-64-v3/usr/bin/ranlib ../../lib/libPatch.a

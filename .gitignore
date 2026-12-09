@@ -11,5 +11,14 @@ build*/
 output*/
 logs*/
 
-## CMake
-CMakefiles/
+## CMake (in-source build leftovers)
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+Makefile
+Makefile.tmp*
+CTestTestfile.cmake
+compile_commands.json
+
+## NetBeans
+nbproject/
