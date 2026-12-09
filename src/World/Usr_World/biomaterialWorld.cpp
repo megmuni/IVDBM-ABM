@@ -1519,7 +1519,7 @@ void BMWorld::sproutAgentInWorld(int num, int patchType,
 #ifdef CALIBRATION
     // this->Q = (this->SwellRatio[0]*Alg_ww + this->SwellRatio[1])*log(tmin) +
     // (this->SwellRatio[2]*Alg_ww + this->SwellRatio[3]); old
-    BMWorld::SwellRatio[BMWorld::SWELL_BASELINE] - BMWorld::SwellRatio[BMWorld::SWELL_TIME_EFFECT] * (this->reportDay()) -
+    this->Q = BMWorld::SwellRatio[BMWorld::SWELL_BASELINE] - BMWorld::SwellRatio[BMWorld::SWELL_TIME_EFFECT] * (this->reportDay()) -
         BMWorld::SwellRatio[BMWorld::SWELL_ALGINATE_CONCENTRATION_EFFECT] * (this->Alg_wv) -
         BMWorld::SwellRatio[BMWorld::SWELL_TIME_CROSSLINKER_INTERACTION] * (this->reportDay()) * (this->pXL) +
         BMWorld::SwellRatio[BMWorld::SWELL_ALGINATE_CROSSLINKER_INTERACTION] * (this->Alg_wv) * (this->pXL);
