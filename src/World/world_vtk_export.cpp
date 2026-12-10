@@ -2,6 +2,7 @@
 
 #include "Usr_World/biomaterialWorld.h"
 #include "World.h"
+#include "../enums.h"
 
 #include <filesystem>
 #include <fstream>
@@ -103,8 +104,23 @@ bool export_world_patches_to_vti(const World &world, const std::string &filename
             f << "\n";
         }
     }
-
     f << "</DataArray>\n";
+
+    f << "<DataArray type=\"Int32\" Name=\"cell_type\" format=\"ascii\">\n";
+    for (int z = 0; z < nz; ++z)
+    {
+        for (int y = 0; y < ny; ++y)
+        {
+            for (int x = 0; x < nx; ++x)
+            {
+                const int idx = x + nx * (y + ny * z);
+                f << world.worldPatch[idx].occupiedby[read_t] << " ";
+            }
+            f << "\n";
+        }
+    }
+    f << "</DataArray>\n";
+
     f << "</PointData>\n";
     f << "</Piece>\n";
     f << "</ImageData>\n";
