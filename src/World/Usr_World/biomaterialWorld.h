@@ -423,7 +423,7 @@ public:
   struct DecisionRecord {
       int tick;            // BMWorld::clock at the decision
       int stage;           // agent_t of the deciding cell (stem/progen/np)
-      char event;          // 'P' = proliferation, 'D' = differentiation
+      char event;          // 'P' = proliferation, 'D' = differentiation, 'A' = apoptosis/death
       float tnf, tgf, il1; // neighbourhood means passed to the prob function
       float E;             // BMWorld::E at the decision
       float prob;          // probability (%) passed to rollDice

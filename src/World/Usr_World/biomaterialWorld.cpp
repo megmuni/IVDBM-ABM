@@ -1978,7 +1978,7 @@ void BMWorld::sproutAgentInWorld(int num, int patchType,
                     : r.stage == np ? "NP"
                     : "Other";
                 dec_file << r.tick << "," << stage << ","
-                    << (r.event == 'P' ? "prolif" : "diff") << "," << r.tnf
+                    << (r.event == 'P' ? "prolif" : r.event == 'D' ? "diff" : "death") << "," << r.tnf
                     << "," << r.tgf << "," << r.il1 << "," << r.E << ","
                     << r.prob << "\n";
             }

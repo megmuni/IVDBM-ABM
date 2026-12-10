@@ -435,18 +435,19 @@ void Cell::die() {
 
 void Cell::apoptose() {
 #ifdef CALIBRATION
-	if (rollDice(get_apoptosis_chance())) {
-		this->realDeath[write_t] = true;
-		this->die();
-		return;
-	}
+	float chance = get_apoptosis_chance();
 #else
-	if (rollDice(1)) { // from Netlogo model
-		this->die();
-		this->realDeath[write_t] = true;
-		return;
-	}
+	float chance = 1; // from Netlogo model
 #endif
+	if (rollDice(chance)) {
+		if (BMWorld::logDecisions) { // [LOGGING]
+			BMWorld::recordDecision({ static_cast<int>(Agent::agentWorldPtr->clock), this->type[read_t], 'A',
+				this->meanNeighborConcentration(TNF), this->meanNeighborConcentration(TGF),
+				this->meanNeighborConcentration(IL1beta), BMWorld::E, chance });
+		}
+		this->realDeath[write_t] = true;
+		this->die();
+	}
 }
 
 void Cell::copyAndInitialize(Agent* original, int dx, int dy, int dz) {
