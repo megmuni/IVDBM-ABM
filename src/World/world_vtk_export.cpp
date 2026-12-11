@@ -99,7 +99,8 @@ bool export_world_patches_to_vti(const World &world, const std::string &filename
             for (int x = 0; x < nx; ++x)
             {
                 const int idx = x + nx * (y + ny * z);
-                f << (world.worldPatch[idx].isOccupied() ? 1 : 0) << " ";
+                const int t = world.worldPatch[idx].occupiedby[read_t];
+                f << (t > 0 ? t : -1) << " ";
             }
             f << "\n";
         }
